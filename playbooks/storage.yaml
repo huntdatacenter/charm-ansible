@@ -10,7 +10,7 @@
         state: directory
         mode: "0700"
       when:
-        - storage_bind_mount is defined and storage_bind_mount
+        - storage_bind_mount | default('', true) | length > 0
       tags:
         - never
         - mount
@@ -23,8 +23,8 @@
         state: mounted
         fstype: none
       when:
-        - storage_volume is defined and storage_volume
-        - storage_bind_mount is defined and storage_bind_mount
+        - storage_volume | default('', true) | length > 0
+        - storage_bind_mount | default('', true) | length > 0
       tags:
         - never
         - mount
@@ -37,7 +37,7 @@
         owner: "{{ mount_owner | default('root', true) }}"
         group: "{{ mount_group | default('root', true) }}"
       when:
-        - storage_bind_mount is defined and storage_bind_mount
+        - storage_bind_mount | default('', true) | length > 0
       tags:
         - never
         - mount
@@ -50,8 +50,8 @@
         state: absent
         fstype: none
       when:
-        - storage_volume is defined and storage_volume
-        - storage_bind_mount is defined and storage_bind_mount
+        - storage_volume | default('', true) | length > 0
+        - storage_bind_mount | default('', true) | length > 0
       tags:
         - never
         - unmount

@@ -254,7 +254,7 @@ class AnsiblePlaybook:
         from ansible.playbook import Playbook
 
         if self.model and hasattr(self.model, 'config'):
-            model_config = dict(deepcopy(self.model.config))
+            model_config = {key: deepcopy(value) for key, value in self.model.config.items()}
             model_config['app_name'] = self.app_name
         else:
             model_config = {}
@@ -398,7 +398,6 @@ def cached(func):
     """
     @wraps(func)
     def wrapper(*args, **kwargs):
-        global cache
         key = json.dumps((func, args, kwargs), sort_keys=True, default=str)
         try:
             return cache[key]

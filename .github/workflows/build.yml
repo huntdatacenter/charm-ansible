@@ -11,20 +11,25 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Charms are built natively per architecture (see platforms in charmcraft.yaml),
+    # each runner packs all bases of its own architecture.
     strategy:
+      fail-fast: false
       matrix:
-        platform:
-          - linux/amd64
-          # - linux/arm/v7
-          # - linux/arm/v8
-          # - linux/arm64
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
     - name: Check out code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
     - name: Init LXD
       run: |
         set -euxo pipefail
+        sudo snap install lxd || sudo snap refresh lxd
+        sudo lxd waitready
         sudo lxd init --auto
         # This is a throw-away CI environment, do not do this at home
         sudo chmod 666 /var/snap/lxd/common/lxd/unix.socket
@@ -34,14 +39,14 @@ jobs:
         sudo iptables -P FORWARD ACCEPT
     - name: Install charmcraft snap
       run: |
-        sudo snap install charmcraft --classic --channel=2.x/stable
+        sudo snap install charmcraft --classic --channel=latest/stable
     - name: Build charm with charmcraft
       run: |
         charmcraft pack --verbose
     - name: Upload Charm
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
-        name: ansible-charm
+        name: ansible-charm-${{ matrix.arch }}
         path: |
           ansible_ubuntu-*.charm
         retention-days: 5

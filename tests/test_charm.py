@@ -5,9 +5,10 @@
 
 import unittest
 from unittest.mock import Mock
+from unittest.mock import patch
 
 from charm import AnsibleCharm
-from ops.model import ActiveStatus
+from extensions.ansible_playbook import AnsiblePlaybookError
 from ops.testing import Harness
 
 
@@ -22,18 +23,27 @@ class TestCharm(unittest.TestCase):
         self.harness.update_config({"crontab": "* * * * * root /usr/bin/true"})
         self.assertEqual(str(self.harness.charm._stored.crontab), "* * * * * root /usr/bin/true")
 
-    def test_action(self):
+    @patch("charm.ansible_manager.apply_playbook", return_value=(0, {"localhost": {"ok": 1}}))
+    def test_action(self, apply_playbook):
         # the harness doesn't (yet!) help much with actions themselves
         action_event = Mock(params={"tags": ""})
         self.harness.charm._on_ansible_playbook_action(action_event)
 
-        self.assertTrue(action_event.set_results.called)
+        self.assertEqual(apply_playbook.call_args.kwargs["playbook"], "playbook.yaml")
+        self.assertEqual(apply_playbook.call_args.kwargs["tags"], "")
+        action_event.set_results.assert_called_once_with(
+            {"returncode": 0, "results": {"localhost": {"ok": 1}}}
+        )
+        action_event.fail.assert_not_called()
 
-    def test_action_fail(self):
+    @patch("charm.ansible_manager.apply_playbook", side_effect=AnsiblePlaybookError("returned non-zero exit code"))
+    def test_action_fail(self, apply_playbook):
         action_event = Mock(params={"tags": "install"})
         self.harness.charm._on_ansible_playbook_action(action_event)
 
-        self.assertEqual(action_event.fail.call_args, [("install",)])
+        self.assertEqual(apply_playbook.call_args.kwargs["tags"], "install")
+        action_event.fail.assert_called_once_with("Ansible playbook failed: returned non-zero exit code")
+        action_event.set_results.assert_not_called()
 
     # def test_httpbin_pebble_ready(self):
     #     # Simulate making the Pebble socket available

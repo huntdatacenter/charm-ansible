@@ -1,17 +1,77 @@
 # Learn more about charmcraft.yaml configuration at:
 # https://juju.is/docs/sdk/charmcraft-config
 type: "charm"
+# One charm per base and architecture. Each one is built natively on its own
+# base so that the bundled venv matches the Python of the target OS and the
+# python_version markers in requirements.txt select the right ansible release.
+platforms:
+  ubuntu-22.04-amd64:
+    build-on: [ubuntu@22.04:amd64]
+    build-for: [ubuntu@22.04:amd64]
+  ubuntu-22.04-arm64:
+    build-on: [ubuntu@22.04:arm64]
+    build-for: [ubuntu@22.04:arm64]
+  ubuntu-24.04-amd64:
+    build-on: [ubuntu@24.04:amd64]
+    build-for: [ubuntu@24.04:amd64]
+  ubuntu-24.04-arm64:
+    build-on: [ubuntu@24.04:arm64]
+    build-for: [ubuntu@24.04:arm64]
+  ubuntu-26.04-amd64:
+    build-on: [ubuntu@26.04:amd64]
+    build-for: [ubuntu@26.04:amd64]
+  ubuntu-26.04-arm64:
+    build-on: [ubuntu@26.04:arm64]
+    build-for: [ubuntu@26.04:arm64]
 parts:
   charm:
+    plugin: python
+    source: .
+    # Fully pinned, generated from requirements.in by `make lock`
+    python-requirements:
+      - requirements.txt
     build-packages:
       - python3-dev
       - libffi-dev
       - libssl-dev
-      - rustc
-      - cargo
       - pkg-config
-    charm-python-packages:
-      - setuptools
+    # Rust from the archive is too old for cryptography's build dependencies
+    # (maturin needs Rust >= 1.85), use rustup instead.
+    build-snaps:
+      - rustup
+    override-build: |
+      rustup default stable
+      # The python plugin runs `pip --python=...`, which needs pip >= 22.3.
+      # Ubuntu 22.04 ships pip 22.0, upgrade it inside the build environment.
+      if ! python3 -c 'import sys, pip; sys.exit(int(pip.__version__.split(".")[0]) < 23)'; then
+        python3 -m pip install --upgrade 'pip>=23'
+      fi
+      craftctl default
+    prime:
+      # Open MR if you want to delist excluded collection
+      - -venv/lib/python*/site-packages/ansible_collections/fortinet
+      - -venv/lib/python*/site-packages/ansible_collections/cisco
+      - -venv/lib/python*/site-packages/ansible_collections/dellemc
+      - -venv/lib/python*/site-packages/ansible_collections/netapp
+      - -venv/lib/python*/site-packages/ansible_collections/netapp_eseries
+      - -venv/lib/python*/site-packages/ansible_collections/f5networks
+      - -venv/lib/python*/site-packages/ansible_collections/azure
+      - -venv/lib/python*/site-packages/ansible_collections/google
+      - -venv/lib/python*/site-packages/ansible_collections/amazon
+      - -venv/lib/python*/site-packages/ansible_collections/junipernetworks
+      - -venv/lib/python*/site-packages/ansible_collections/vmware
+      - -venv/lib/python*/site-packages/ansible_collections/vyos
+      - -venv/lib/python*/site-packages/ansible_collections/purestorage
+      - -venv/lib/python*/site-packages/ansible_collections/arista
+      - -venv/lib/python*/site-packages/ansible_collections/ibm
+      - -venv/lib/python*/site-packages/ansible_collections/chocolatey
+      - -venv/lib/python*/site-packages/ansible_collections/microsoft
+      - -venv/lib/python*/site-packages/ansible_collections/check_point
+      - -*/**/*.exe
+      - -*/**/__pycache__/
+  files:
+    plugin: dump
+    source: .
     prime:
       - hosts.ini
       - ansible.cfg
@@ -19,44 +79,3 @@ parts:
       - playbooks/tls.yaml
       - playbooks/configs.yaml
       - files/.placeholder
-      # Open MR if you want to delist excluded collection
-      - -venv/ansible_collections/fortinet
-      - -venv/ansible_collections/cisco
-      - -venv/ansible_collections/dellemc
-      - -venv/ansible_collections/netapp
-      - -venv/ansible_collections/netapp_eseries
-      - -venv/ansible_collections/f5networks
-      - -venv/ansible_collections/azure
-      - -venv/ansible_collections/google
-      - -venv/ansible_collections/amazon
-      - -venv/ansible_collections/junipernetworks
-      - -venv/ansible_collections/vmware
-      - -venv/ansible_collections/vyos
-      - -venv/ansible_collections/purestorage
-      - -venv/ansible_collections/arista
-      - -venv/ansible_collections/ibm
-      - -venv/ansible_collections/chocolatey
-      - -venv/ansible_collections/microsoft
-      - -venv/ansible_collections/check_point
-      - -*/**/*.exe
-      - -*/**/__pycache__/
-bases:
-  - build-on:
-      - name: "ubuntu"
-        channel: "22.04"
-    run-on:
-      - name: "ubuntu"
-        channel: "20.04"
-        architectures:
-          - amd64
-          - arm64
-      - name: "ubuntu"
-        channel: "22.04"
-        architectures:
-          - amd64
-          - arm64
-      - name: "ubuntu"
-        channel: "24.04"
-        architectures:
-          - amd64
-          - arm64

@@ -14,7 +14,6 @@ develop a new k8s charm using the Operator Framework:
 
 import json
 import os
-import sys
 # import subprocess  # noqa: F401
 import logging
 # from yaml import safe_load  # noqa: F401
