@@ -1,0 +1,21 @@
+ops >= 1.4.0
+
+MarkupSafe
+
+# Ansible
+ansible>=15.0.0,<16.0.0; python_version >= '3.15'
+ansible-core>=2.22.0,<2.23.0; python_version >= '3.15'
+
+ansible>=13.4.0,<14.0.0; python_version >= '3.14' and python_version < '3.15'
+ansible-core>=2.20.3,<2.21.0; python_version >= '3.14' and python_version < '3.15'
+
+ansible>=11.0.0,<12.0.0; python_version >= '3.12' and python_version < '3.14'
+ansible-core>=2.18.13,<2.19.0; python_version >= '3.12' and python_version < '3.14'
+
+ansible>=10.2.0,<11.0.0; python_version >= '3.8' and python_version < '3.12'
+# TODO -- ansible 8.0.0+ getting error
+# couldn't resolve module/action 'ansible.builtin.apt'. This often indicates a misspelling, missing collection, or incorrect module path
+ansible>=7.0.0,<8.0.0; python_version < '3.8'
+
+
+pyyaml

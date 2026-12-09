@@ -3,7 +3,7 @@
 # Use one shell for all commands in a target recipe
 .ONESHELL:
 .EXPORT_ALL_VARIABLES:
-.PHONY: help clean rename build deploy list launch mount umount bootstrap up down ssh destroy bridge
+.PHONY: help clean rename lock build build-all release deploy list launch mount umount bootstrap up down ssh destroy bridge
 # Set default goal
 .DEFAULT_GOAL := help
 # Use bash shell in Make instead of sh
@@ -15,27 +15,32 @@ CHARMHUB_NAME := huntdatacenter-ansible
 CHARM_STORE_URL := https://charmhub.io/huntdatacenter-charm-ansible
 CHARM_HOMEPAGE := https://github.com/huntdatacenter/charm-ansible/
 CHARM_BUGS_URL := https://github.com/huntdatacenter/charm-ansible/issues
-CHARM_BUILD := ansible_ubuntu-20.04-amd64-arm64_ubuntu-22.04-amd64-arm64_ubuntu-24.04-amd64-arm64.charm
+# Charm is built per platform (see charmcraft.yaml): make build UBUNTU_BASE=24.04
+UBUNTU_BASE ?= 26.04
+ARCH ?= $(subst aarch64,arm64,$(subst x86_64,amd64,$(shell uname -m)))
+CHARM_PLATFORM = ubuntu-$(UBUNTU_BASE)-$(ARCH)
+CHARM_BUILD = ansible_$(CHARM_PLATFORM).charm
 
 # Multipass variables
-UBUNTU_VERSION = noble
-MOUNT_TARGET = /home/ubuntu/vagrant
+UBUNTU_VERSION = resolute
+MOUNT_TARGET = /home/ubuntu/$(DIR_NAME)
 DIR_NAME = "$(shell basename $(shell pwd))"
 VM_NAME = juju-dev--$(DIR_NAME)
 
 clean:  ## Remove artifacts
 	charmcraft clean --verbose
-	rm -vf $(CHARM_BUILD) $(CHARM_NAME)
+	rm -vf ansible_ubuntu-*.charm $(CHARM_NAME)
 
-$(CHARM_BUILD):
-	charmcraft pack --verbose
+lock:  ## Pin requirements.txt from requirements.in (requires uv)
+	uv pip compile requirements.in --universal --python-version 3.10 \
+		--annotation-style line --custom-compile-command "make lock" -o requirements.txt
 
-$(CHARM_NAME): $(CHARM_BUILD)
+build:  ## Build charm for one base: make build UBUNTU_BASE=24.04
+	charmcraft pack --verbose --platform $(CHARM_PLATFORM)
 	mv -v $(CHARM_BUILD) $(CHARM_NAME)
 
-build: $(CHARM_NAME)  ## Build charm
-
-clean-build: $(CHARM_NAME)  ## Build charm from scratch
+build-all:  ## Build charms for all bases of the host architecture
+	charmcraft pack --verbose
 
 deploy:  ## Deploy charm
 	juju deploy ./$(CHARM_NAME)
@@ -43,10 +48,12 @@ deploy:  ## Deploy charm
 login:
 	bash -c "test -s ~/.charmcraft-auth || charmcraft login --export ~/.charmcraft-auth"
 
-release: login  ## Release charm
+release: login  ## Release all built charms (see build-all)
 	@echo "# -- Releasing charm: https://charmhub.io/$(CHARMHUB_NAME)"
 	$(eval CHARMCRAFT_AUTH := $(shell cat ~/.charmcraft-auth))
-	charmcraft upload --name $(CHARMHUB_NAME) --release latest/stable $(CHARM_NAME)
+	for charm in ansible_ubuntu-*.charm; do
+		charmcraft upload --name $(CHARMHUB_NAME) --release latest/stable "$${charm}"
+	done
 
 
 name:  ## Print name of the VM

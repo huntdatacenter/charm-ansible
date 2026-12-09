@@ -41,7 +41,6 @@ def cached(func):
     """
     @wraps(func)
     def wrapper(*args, **kwargs):
-        global cache
         key = json.dumps((func, args, kwargs), sort_keys=True, default=str)
         try:
             return cache[key]

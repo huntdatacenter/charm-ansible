@@ -9,7 +9,7 @@ See the example in `bundles` directory.
 
 Simple way to deploy playbook as a charm:
 
-```
+```sh
 juju deploy huntdatacenter-ansible "${app_name}" --config playbook=@playbook.yaml
 juju integrate "${app_name}:juju-info" "${superior_app}:juju-info"
 ```
@@ -26,7 +26,7 @@ Playbook should use tags matching charm hooks:
 
 See `config.yaml`.
 
-```
+```sh
 juju config "${app_name}"
 ```
 
@@ -34,20 +34,21 @@ juju config "${app_name}"
 
 See `actions.yaml`.
 
-```
+```sh
 juju list-actions "${app_name}"
 ```
 
 ## Storage
 
 List storage pools
-```bash
+
+```sh
 juju list-storage-pools -m $model
 ```
 
 Test adding storage
 
-```bash
+```sh
 unit_name=
 pool=tmpfs  # lxd
 size=2G
@@ -60,13 +61,13 @@ Use config to set mode, owner, and group for the storage directory.
 
 To start development environment in Multipass run:
 
-```
+```sh
 make up
 ```
 
 Run `make` or `make help` command to see help.
 
-```
+```sh
 build                Build charm
 deploy               Deploy charm
 name                 Print name of the VM

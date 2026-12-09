@@ -1,10 +1,10 @@
 machines:
   '0':
-    series: focal
+    base: ubuntu@26.04
 relations:
 - - ubuntu:juju-info
   - cmatrix:juju-info
-series: focal
+default-base: ubuntu@26.04
 applications:
   ubuntu:
     charm: huntdatacenter-ubuntu-lite
@@ -15,4 +15,3 @@ applications:
     charm: ../ansible.charm
     options:
       playbook: "include-file://playbook.yaml"
-

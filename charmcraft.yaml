@@ -1,17 +1,59 @@
 # Learn more about charmcraft.yaml configuration at:
 # https://juju.is/docs/sdk/charmcraft-config
 type: "charm"
+platforms:
+  ubuntu-22.04-amd64:
+    build-on: [ubuntu@22.04:amd64]
+    build-for: [ubuntu@22.04:amd64]
+  ubuntu-22.04-arm64:
+    build-on: [ubuntu@22.04:arm64]
+    build-for: [ubuntu@22.04:arm64]
+  ubuntu-24.04-amd64:
+    build-on: [ubuntu@24.04:amd64]
+    build-for: [ubuntu@24.04:amd64]
+  ubuntu-24.04-arm64:
+    build-on: [ubuntu@24.04:arm64]
+    build-for: [ubuntu@24.04:arm64]
+  ubuntu-26.04-amd64:
+    build-on: [ubuntu@26.04:amd64]
+    build-for: [ubuntu@26.04:amd64]
+  ubuntu-26.04-arm64:
+    build-on: [ubuntu@26.04:arm64]
+    build-for: [ubuntu@26.04:arm64]
 parts:
   charm:
+    plugin: python
+    source: .
+    python-requirements:
+      - requirements.txt
     build-packages:
       - python3-dev
       - libffi-dev
       - libssl-dev
-      - rustc
-      - cargo
       - pkg-config
-    charm-python-packages:
-      - setuptools
+    build-snaps:
+      - rustup
+    build-environment:
+      # Do not byte-compile the venv, __pycache__ is not shipped in the charm.
+      - PIP_COMPILE: "false"
+    override-build: |
+      rustup default stable
+      if ! python3 -c 'import sys, pip; sys.exit(int(pip.__version__.split(".")[0]) < 23)'; then
+        python3 -m pip install --upgrade 'pip>=23'
+      fi
+      craftctl default
+      # Open MR if you want to delist excluded collection
+      for collection in \
+          fortinet cisco dellemc netapp netapp_eseries f5networks azure google \
+          amazon junipernetworks vmware vyos purestorage arista ibm chocolatey \
+          microsoft check_point; do
+        rm -rf "${CRAFT_PART_INSTALL}"/venv/lib/python3*/site-packages/ansible_collections/"${collection}"
+      done
+      find "${CRAFT_PART_INSTALL}" -name '*.exe' -type f -delete
+      find "${CRAFT_PART_INSTALL}" -depth -name __pycache__ -type d -exec rm -rf {} +
+  files:
+    plugin: dump
+    source: .
     prime:
       - hosts.ini
       - ansible.cfg
@@ -19,44 +61,3 @@ parts:
       - playbooks/tls.yaml
       - playbooks/configs.yaml
       - files/.placeholder
-      # Open MR if you want to delist excluded collection
-      - -venv/ansible_collections/fortinet
-      - -venv/ansible_collections/cisco
-      - -venv/ansible_collections/dellemc
-      - -venv/ansible_collections/netapp
-      - -venv/ansible_collections/netapp_eseries
-      - -venv/ansible_collections/f5networks
-      - -venv/ansible_collections/azure
-      - -venv/ansible_collections/google
-      - -venv/ansible_collections/amazon
-      - -venv/ansible_collections/junipernetworks
-      - -venv/ansible_collections/vmware
-      - -venv/ansible_collections/vyos
-      - -venv/ansible_collections/purestorage
-      - -venv/ansible_collections/arista
-      - -venv/ansible_collections/ibm
-      - -venv/ansible_collections/chocolatey
-      - -venv/ansible_collections/microsoft
-      - -venv/ansible_collections/check_point
-      - -*/**/*.exe
-      - -*/**/__pycache__/
-bases:
-  - build-on:
-      - name: "ubuntu"
-        channel: "22.04"
-    run-on:
-      - name: "ubuntu"
-        channel: "20.04"
-        architectures:
-          - amd64
-          - arm64
-      - name: "ubuntu"
-        channel: "22.04"
-        architectures:
-          - amd64
-          - arm64
-      - name: "ubuntu"
-        channel: "24.04"
-        architectures:
-          - amd64
-          - arm64
