@@ -24,7 +24,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
     - name: Check out code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Init LXD
       run: |
         set -euxo pipefail
@@ -44,7 +44,7 @@ jobs:
       run: |
         charmcraft pack --verbose
     - name: Upload Charm
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ansible-charm-${{ matrix.arch }}
         path: |
