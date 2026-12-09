@@ -11,11 +11,12 @@ on:
 
 jobs:
   build:
-    # Charms are built natively per architecture (see platforms in charmcraft.yaml),
-    # each runner packs all bases of its own architecture.
+    name: build (ubuntu-${{ matrix.base }}-${{ matrix.arch }})
     strategy:
       fail-fast: false
       matrix:
+        base: ["22.04", "24.04", "26.04"]
+        arch: [amd64, arm64]
         include:
           - arch: amd64
             runner: ubuntu-26.04
@@ -42,11 +43,11 @@ jobs:
         sudo snap install charmcraft --classic --channel=latest/stable
     - name: Build charm with charmcraft
       run: |
-        charmcraft pack --verbose
+        charmcraft pack --verbose --platform ubuntu-${{ matrix.base }}-${{ matrix.arch }}
     - name: Upload Charm
       uses: actions/upload-artifact@v7
       with:
-        name: ansible-charm-${{ matrix.arch }}
-        path: |
-          ansible_ubuntu-*.charm
+        name: ansible-charm-ubuntu-${{ matrix.base }}-${{ matrix.arch }}
+        path: ansible_ubuntu-${{ matrix.base }}-${{ matrix.arch }}.charm
+        if-no-files-found: error
         retention-days: 5

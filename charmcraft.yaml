@@ -1,9 +1,6 @@
 # Learn more about charmcraft.yaml configuration at:
 # https://juju.is/docs/sdk/charmcraft-config
 type: "charm"
-# One charm per base and architecture. Each one is built natively on its own
-# base so that the bundled venv matches the Python of the target OS and the
-# python_version markers in requirements.txt select the right ansible release.
 platforms:
   ubuntu-22.04-amd64:
     build-on: [ubuntu@22.04:amd64]
@@ -27,7 +24,6 @@ parts:
   charm:
     plugin: python
     source: .
-    # Fully pinned, generated from requirements.in by `make lock`
     python-requirements:
       - requirements.txt
     build-packages:
@@ -35,40 +31,26 @@ parts:
       - libffi-dev
       - libssl-dev
       - pkg-config
-    # Rust from the archive is too old for cryptography's build dependencies
-    # (maturin needs Rust >= 1.85), use rustup instead.
     build-snaps:
       - rustup
+    build-environment:
+      # Do not byte-compile the venv, __pycache__ is not shipped in the charm.
+      - PIP_COMPILE: "false"
     override-build: |
       rustup default stable
-      # The python plugin runs `pip --python=...`, which needs pip >= 22.3.
-      # Ubuntu 22.04 ships pip 22.0, upgrade it inside the build environment.
       if ! python3 -c 'import sys, pip; sys.exit(int(pip.__version__.split(".")[0]) < 23)'; then
         python3 -m pip install --upgrade 'pip>=23'
       fi
       craftctl default
-    prime:
       # Open MR if you want to delist excluded collection
-      - -venv/lib/python*/site-packages/ansible_collections/fortinet
-      - -venv/lib/python*/site-packages/ansible_collections/cisco
-      - -venv/lib/python*/site-packages/ansible_collections/dellemc
-      - -venv/lib/python*/site-packages/ansible_collections/netapp
-      - -venv/lib/python*/site-packages/ansible_collections/netapp_eseries
-      - -venv/lib/python*/site-packages/ansible_collections/f5networks
-      - -venv/lib/python*/site-packages/ansible_collections/azure
-      - -venv/lib/python*/site-packages/ansible_collections/google
-      - -venv/lib/python*/site-packages/ansible_collections/amazon
-      - -venv/lib/python*/site-packages/ansible_collections/junipernetworks
-      - -venv/lib/python*/site-packages/ansible_collections/vmware
-      - -venv/lib/python*/site-packages/ansible_collections/vyos
-      - -venv/lib/python*/site-packages/ansible_collections/purestorage
-      - -venv/lib/python*/site-packages/ansible_collections/arista
-      - -venv/lib/python*/site-packages/ansible_collections/ibm
-      - -venv/lib/python*/site-packages/ansible_collections/chocolatey
-      - -venv/lib/python*/site-packages/ansible_collections/microsoft
-      - -venv/lib/python*/site-packages/ansible_collections/check_point
-      - -*/**/*.exe
-      - -*/**/__pycache__/
+      for collection in \
+          fortinet cisco dellemc netapp netapp_eseries f5networks azure google \
+          amazon junipernetworks vmware vyos purestorage arista ibm chocolatey \
+          microsoft check_point; do
+        rm -rf "${CRAFT_PART_INSTALL}"/venv/lib/python3*/site-packages/ansible_collections/"${collection}"
+      done
+      find "${CRAFT_PART_INSTALL}" -name '*.exe' -type f -delete
+      find "${CRAFT_PART_INSTALL}" -depth -name __pycache__ -type d -exec rm -rf {} +
   files:
     plugin: dump
     source: .
