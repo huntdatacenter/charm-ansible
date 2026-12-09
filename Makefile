@@ -23,7 +23,7 @@ CHARM_BUILD = ansible_$(CHARM_PLATFORM).charm
 
 # Multipass variables
 UBUNTU_VERSION = resolute
-MOUNT_TARGET = /home/ubuntu/vagrant
+MOUNT_TARGET = /home/ubuntu/$(DIR_NAME)
 DIR_NAME = "$(shell basename $(shell pwd))"
 VM_NAME = juju-dev--$(DIR_NAME)
 
